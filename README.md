@@ -1,7 +1,7 @@
 # Tavlo 任务看板（`@tavlo-dsh/dsh-plugin-tasks`）
 
 [![version](https://img.shields.io/github/package-json/v/Tavlo-dsh/tavlo-plugins-tasks.svg)](package.json)
-[![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.1-blue.svg)](#安装)
+[![DSH](https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.1%20%3C0.3.0-blue.svg)](#安装)
 [![license](https://img.shields.io/github/license/Tavlo-dsh/tavlo-plugins-tasks.svg)](LICENSE)
 
 DeepSeek Harness（DSH）插件：把要做的事整理成**任务看板**，从卡片一键启动会话，并实时查看执行、审批、回答和错误状态。
@@ -10,7 +10,7 @@ DeepSeek Harness（DSH）插件：把要做的事整理成**任务看板**，从
 
 ## 安装
 
-需要 Node.js 24、DSH `0.2.2-rc.1` 和可用的 pnpm。当前兼容声明固定到已验证的 DSH 版本。
+需要 Node.js 24、DSH `>=0.2.2-rc.1 <0.3.0`（已验证支持至 `0.2.2-rc.5`）和可用的 pnpm。当前兼容声明覆盖已验证的 DSH 0.2.2 系列版本。
 
 在 DSH 的插件管理中按包名安装 `@tavlo-dsh/dsh-plugin-tasks`，或使用 CLI：
 
@@ -34,7 +34,7 @@ dsh plugin --profile web add "$(pwd)"
 
 ```bash
 npm pack
-dsh plugin --profile web add ./tavlo-dsh-dsh-plugin-tasks-0.2.17.tgz
+dsh plugin --profile web add ./tavlo-dsh-dsh-plugin-tasks-0.2.18.tgz
 dsh --profile web
 ```
 
