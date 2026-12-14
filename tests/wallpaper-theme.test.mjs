@@ -36,10 +36,14 @@ test('paper select popovers keep an opaque surface when shown in the top layer',
   assert.ok(hasOpaqueFallback(background), 'select list should not depend on the wallpaper-cleared bg-base token')
 })
 
-test('paper surfaces use theme-stable static host colors instead of glass-recolored alias tokens', () => {
-  const light = '--dsh-tasks-paper: var(--dsw-static-neutral-bluish-00, var(--dsw-alias-bg-layer-1));'
-  const dark = 'body[data-ds-dark-theme] .dsh-tasks-root {\n  --dsh-tasks-paper: var(--dsw-static-neutral-bluish-875, var(--dsw-alias-bg-layer-1));\n}'
+test('paper surfaces default to theme-stable static colors and the host preference stays opt-in', () => {
+  const light = '--dsh-tasks-surface: var(--dsw-static-neutral-bluish-00, var(--dsw-alias-bg-layer-1));'
+  const dark = 'body[data-ds-dark-theme] .dsh-tasks-root {\n  --dsh-tasks-surface: var(--dsw-static-neutral-bluish-875, var(--dsw-alias-bg-layer-1));\n}'
+  const host = '.dsh-tasks-root[data-surface="host"],\nbody[data-ds-dark-theme] .dsh-tasks-root[data-surface="host"] {\n  --dsh-tasks-surface: var(--dsw-alias-bg-layer-1);\n}'
   assert.ok(source.includes(light))
   assert.ok(source.includes(dark))
+  assert.ok(source.includes(host))
+  assert.ok(source.includes('--dsh-tasks-paper: var(--dsh-tasks-surface);'))
+  assert.ok(source.includes('--dsh-tasks-paper: var(--dsh-paper-paper);'))
   assert.ok(!source.includes('--dsh-tasks-paper: var(--dsw-alias-bg-layer-1);'))
 })

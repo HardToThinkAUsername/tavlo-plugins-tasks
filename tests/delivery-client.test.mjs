@@ -117,6 +117,28 @@ test('column, completed preview and overview preferences survive a fresh client 
   assert.equal(cards(second).length, 0)
 })
 
+test('task panel surface defaults to opaque, updates from board settings and survives a fresh client', async t => {
+  const localStorage = memorySessionStorage()
+  const rpc = { call: async () => ({ ok: true, value: { tasks: [] } }) }
+  const root = client => client.render().find(node => String(node.props?.className || '').split(' ').includes('dsh-tasks-root'))
+  const radios = client => client.render().filter(node => node.type === 'input' && node.props?.type === 'radio')
+  const first = await mountClient(t, rpc, { localStorage })
+  await waitForState(first.tasks, 'ready')
+  assert.equal(first.tasks.getSnapshot().surface, 'opaque')
+  assert.equal(root(first).props['data-surface'], 'opaque')
+  assert.deepEqual(radios(first).map(node => [node.props.value, node.props.checked]), [['opaque', true], ['host', false]])
+  radios(first)[1].props.onChange()
+  assert.equal(first.tasks.getSnapshot().surface, 'host')
+  assert.equal(root(first).props['data-surface'], 'host')
+  const second = await mountClient(t, rpc, { localStorage })
+  await waitForState(second.tasks, 'ready')
+  assert.equal(second.tasks.getSnapshot().surface, 'host')
+  assert.equal(root(second).props['data-surface'], 'host')
+  assert.deepEqual(radios(second).map(node => node.props.checked), [false, true])
+  second.tasks.setSurface('transparent')
+  assert.equal(second.tasks.getSnapshot().surface, 'host')
+})
+
 test('attention banner computes semantic tones, reason tags, preview, and routes items', async t => {
   const sApproval = randomUUID()
   const sError = randomUUID()

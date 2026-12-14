@@ -173,6 +173,7 @@ window.__ModuleLoader__.load({
     const LAUNCH_KEY = 'dsh-plugin-tasks:launch-v1'
     const DETAIL_KEY = 'dsh-plugin-tasks:details-v1:'
     const BOARD_VIEW_KEY = 'dsh-plugin-tasks:board-view-v1'
+    const SURFACE_MODES = ['opaque', 'host']
     const DONE_PREVIEW = 4
     const RUNTIME = ['running', 'approval', 'question', 'error', 'idle', 'missing', 'archived', 'unknown']
 
@@ -212,7 +213,8 @@ window.__ModuleLoader__.load({
       sortBy: 'Sort', sortManual: 'Manual order', sortPriority: 'Priority (P0 first)', sortDueDate: 'Due date (earliest)', sortUpdated: 'Recently updated', removeSort: 'Reset sort',
       shortcuts: 'Keyboard shortcuts', shortcutsIntro: 'Available when no dialog or text field is active.', shortcutSearch: 'Focus search', shortcutNew: 'New task', shortcutRefresh: 'Refresh board', shortcutInsights: 'Toggle overview', shortcutHelp: 'Show shortcuts',
       batchSelect: 'Batch actions', batchExit: 'Done', batchSelected: '{count} selected', batchSelectAll: 'Select visible', batchClear: 'Clear', batchMarkDone: 'Mark complete', batchMoveTo: 'Move to…', batchDelete: 'Delete', batchConfirmDelete: 'Delete {count} tasks?', batchDeleteMore: 'and {count} more…', batchSelectCard: 'Select task',
-      boardSettings: 'Board settings', workspaceFilter: 'Filter by workspace', loadingWorkspaces: 'Loading workspaces…',
+      boardSettings: 'Board settings', surfaceSetting: 'Task panel surface', surfaceOpaque: 'Opaque (recommended)', surfaceOpaqueHint: 'Stable solid colors; stays readable over wallpapers and glass backgrounds.', surfaceHost: 'Follow host (glass)', surfaceHostHint: 'Wallpaper may show through and overlap text.',
+      workspaceFilter: 'Filter by workspace', loadingWorkspaces: 'Loading workspaces…',
       dragColumn: 'Reorder column', dragColumnHint: 'Drag between columns, click to manage, or use the arrow keys.',
       columnDragPrompt: 'Drag between columns to reorder', columnDropBefore: 'Release to place before {column}', columnDropAfter: 'Release to place after {column}',
       byColumn: 'Tasks by column', otherColumns: 'Other columns', recentCompletions: 'Total completed', breakdown: 'Task breakdown',
@@ -410,7 +412,8 @@ window.__ModuleLoader__.load({
       sortBy: '排序', sortManual: '默认手动排序', sortPriority: '按优先级（P0 优先）', sortDueDate: '按截止日期（最近优先）', sortUpdated: '按最近更新', removeSort: '恢复默认排序',
       shortcuts: '快捷键', shortcutsIntro: '在未打开弹窗且未聚焦输入框时可用。', shortcutSearch: '聚焦搜索框', shortcutNew: '新建任务', shortcutRefresh: '刷新看板', shortcutInsights: '切换概览面板', shortcutHelp: '打开快捷键说明',
       batchSelect: '批量操作', batchExit: '退出批量', batchSelected: '已选 {count} 项', batchSelectAll: '全选可见', batchClear: '清空', batchMarkDone: '标记完成', batchMoveTo: '移到列…', batchDelete: '删除', batchConfirmDelete: '确认删除已选的 {count} 项任务？', batchDeleteMore: '以及其余 {count} 项…', batchSelectCard: '选中任务',
-      boardSettings: '看板设置', workspaceFilter: '按工作区筛选', loadingWorkspaces: '正在加载工作区…',
+      boardSettings: '看板设置', surfaceSetting: '任务面板表面', surfaceOpaque: '不透明（推荐）', surfaceOpaqueHint: '使用稳定的实色，在壁纸和玻璃背景下也能保持可读。', surfaceHost: '跟随宿主（玻璃效果）', surfaceHostHint: '可能透出壁纸并出现文字重叠。',
+      workspaceFilter: '按工作区筛选', loadingWorkspaces: '正在加载工作区…',
       dragColumn: '调整列顺序', dragColumnHint: '拖到两列之间调整顺序；单击打开管理，也可用左右键移动。',
       columnDragPrompt: '拖到两列之间调整顺序', columnDropBefore: '松手放在「{column}」前', columnDropAfter: '松手放在「{column}」后',
       byColumn: '任务列分布', otherColumns: '其余列', recentCompletions: '完成合计', breakdown: '任务分布',
@@ -1021,7 +1024,8 @@ body[data-dsh-paper-theme="paper"] .dsh-tasks-root .dsh-tasks-confirm-dialog .ds
 
     const CONTROLS_CSS = `
 .dsh-tasks-root {
-  --dsh-tasks-paper: var(--dsw-static-neutral-bluish-00, var(--dsw-alias-bg-layer-1));
+  --dsh-tasks-surface: var(--dsw-static-neutral-bluish-00, var(--dsw-alias-bg-layer-1));
+  --dsh-tasks-paper: var(--dsh-tasks-surface);
   --dsh-tasks-ink: var(--dsw-alias-label-primary);
   --dsh-tasks-muted: var(--dsw-alias-label-secondary);
   --dsh-tasks-line: var(--dsw-alias-border-l3);
@@ -1032,7 +1036,11 @@ body[data-dsh-paper-theme="paper"] .dsh-tasks-root .dsh-tasks-confirm-dialog .ds
   --dsh-tasks-slip: none;
 }
 body[data-ds-dark-theme] .dsh-tasks-root {
-  --dsh-tasks-paper: var(--dsw-static-neutral-bluish-875, var(--dsw-alias-bg-layer-1));
+  --dsh-tasks-surface: var(--dsw-static-neutral-bluish-875, var(--dsw-alias-bg-layer-1));
+}
+.dsh-tasks-root[data-surface="host"],
+body[data-ds-dark-theme] .dsh-tasks-root[data-surface="host"] {
+  --dsh-tasks-surface: var(--dsw-alias-bg-layer-1);
 }
 .dsh-tasks-root .dsh-tasks-paper-title { display: none; }
 .dsh-tasks-root :is(input, textarea, .dsh-tasks-select-trigger):focus { outline: none; box-shadow: none; border-color: var(--dsh-tasks-focus); }
@@ -1243,9 +1251,16 @@ body[data-ds-dark-theme] .dsh-tasks-root {
 .dsh-tasks-root .dsh-tasks-board-toolbar .dsh-tasks-primary { font-weight: 600; }
 .dsh-tasks-board-toolbar summary { list-style: none; cursor: pointer; }
 .dsh-tasks-board-toolbar summary::-webkit-details-marker { display: none; }
-.dsh-tasks-root .dsh-tasks-board-settings { width: 224px; }
+.dsh-tasks-root .dsh-tasks-board-settings { width: 264px; }
 .dsh-tasks-board-settings .dsh-tasks-appearance { margin: 4px 0 0; padding: 8px 9px 4px; border-top: 1px solid var(--dsh-tasks-rule); }
 .dsh-tasks-board-settings .dsh-tasks-appearance label { flex-wrap: wrap; }
+.dsh-tasks-surface-setting { margin: 4px 0 0; padding: 8px 9px 2px; border-top: 1px solid var(--dsh-tasks-rule); }
+.dsh-tasks-surface-setting .dsh-tasks-menu-label { padding: 0 0 3px; }
+.dsh-tasks-surface-option { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; cursor: pointer; }
+.dsh-tasks-surface-option input { flex: none; margin: 2px 0 0; accent-color: var(--dsh-tasks-ink); }
+.dsh-tasks-surface-option > span { display: grid; gap: 1px; min-width: 0; }
+.dsh-tasks-surface-option strong { font-weight: 500; }
+.dsh-tasks-surface-option small { color: var(--dsh-tasks-muted); font-size: 11px; line-height: 1.4; }
 .dsh-tasks-workspace {
   display: flex; flex: 1; min-width: 0; min-height: 0;
   --dsh-tasks-board-min: calc(var(--dsh-tasks-expanded) * ${boardLayout.columnMin}px + var(--dsh-tasks-collapsed) * ${boardLayout.collapsed}px + var(--dsh-tasks-gaps) * var(--dsh-tasks-panel-gap) + 3 * var(--dsh-tasks-panel-gutter));
@@ -3152,8 +3167,8 @@ body .dsh-tasks-root .dsh-tasks-card-state[data-task-status="running"] > span.ds
         const value = JSON.parse(window.localStorage?.getItem(BOARD_VIEW_KEY))
         const toggles = group => Object.fromEntries(Object.entries(group || {}).filter(([key, on]) =>
           (defaults.some(column => column.id === key) || key.length <= 36 && isSessionId(key)) && typeof on === 'boolean').slice(0, 100))
-        return { collapsed: toggles(value?.collapsed), showAllDone: toggles(value?.showAllDone), overview: value?.overview === true }
-      } catch { return { collapsed: {}, showAllDone: {}, overview: false } }
+        return { collapsed: toggles(value?.collapsed), showAllDone: toggles(value?.showAllDone), overview: value?.overview === true, surface: SURFACE_MODES.includes(value?.surface) ? value.surface : 'opaque' }
+      } catch { return { collapsed: {}, showAllDone: {}, overview: false, surface: 'opaque' } }
     }
 
     /**
@@ -3202,8 +3217,8 @@ body .dsh-tasks-root .dsh-tasks-card-state[data-task-status="running"] > span.ds
 
       function changeBoardView(changes) {
         if (disposed) return
-        const { collapsed, showAllDone, overview } = snapshot
-        const next = { collapsed, showAllDone, overview, ...changes }
+        const { collapsed, showAllDone, overview, surface } = snapshot
+        const next = { collapsed, showAllDone, overview, surface, ...changes }
         try { window.localStorage?.setItem(BOARD_VIEW_KEY, JSON.stringify(next)) } catch { /* Preferences are optional. */ }
         publish({ ...snapshot, ...next })
       }
@@ -4211,6 +4226,7 @@ body .dsh-tasks-root .dsh-tasks-card-state[data-task-status="running"] > span.ds
         },
         toggleDone(columnId = 'stage:done') { changeBoardView({ showAllDone: { ...snapshot.showAllDone, [columnId]: !snapshot.showAllDone[columnId] } }) },
         toggleOverview() { changeBoardView({ overview: !snapshot.overview }) },
+        setSurface(surface) { if (!disposed && SURFACE_MODES.includes(surface)) changeBoardView({ surface }) },
         editDetails, saveDetails,
         discardDetails() {
           if (disposed || !snapshot.detailId || !snapshot.editor || snapshot.editor.pending || snapshot.editor.retryInput) return
@@ -6551,7 +6567,8 @@ body .dsh-tasks-root .dsh-tasks-card-state[data-task-status="running"] > span.ds
           h(TaskButton, { className: 'dsh-tasks-primary', type: 'button', onClick: onClose }, t('close'))))
     }
 
-    function BoardSettings({ t, board, actions, renderSlot, openMcp, openShortcuts, selectMode, toggleSelectMode }) {
+    function BoardSettings({ t, board, actions, renderSlot, openMcp, openShortcuts, selectMode, toggleSelectMode, surface = 'opaque' }) {
+      const surfaceGroup = React.useId()
       const command = (key, icon, action) => h(TaskButton, { className: 'dsh-tasks-command', onClick(event) {
         const details = event.currentTarget.closest('details')
         details.open = false
@@ -6567,6 +6584,13 @@ body .dsh-tasks-root .dsh-tasks-card-state[data-task-status="running"] > span.ds
           command(selectMode ? 'batchExit' : 'batchSelect', 'check', toggleSelectMode),
           command('shortcuts', 'question', openShortcuts),
           command('mcpAccess', 'link', openMcp),
+          h('div', { className: 'dsh-tasks-surface-setting', role: 'radiogroup', 'aria-label': t('surfaceSetting') },
+            h('div', { className: 'dsh-tasks-menu-label' }, t('surfaceSetting')),
+            [['opaque', 'surfaceOpaque', 'surfaceOpaqueHint'], ['host', 'surfaceHost', 'surfaceHostHint']].map(([value, label, hint]) => h('label', {
+              key: value, className: 'dsh-tasks-surface-option', 'data-surface-option': value,
+            },
+            h('input', { type: 'radio', name: surfaceGroup, value, checked: surface === value, onChange: () => actions.setSurface(value) }),
+            h('span', null, h('strong', null, t(label)), h('small', null, t(hint)))))),
           renderSlot?.(APPEARANCE_SLOT, {})))
     }
 
@@ -6682,7 +6706,7 @@ body .dsh-tasks-root .dsh-tasks-card-state[data-task-status="running"] > span.ds
       const [batchDeleteError, setBatchDeleteError] = React.useState(undefined)
       const [panelRef, panelWidth] = useBoardWidth()
       React.useEffect(() => { void actions.loadOptions() }, [actions])
-      const { status, errorCode, tasks, hasLoaded, sync, query, form, quickCreating, unlockNotice, sortBy = 'manual', stages, options, workspaceFilter, collapsed, showAllDone, overview, detailId, detailView, editor, launchForm, statuses, navigationError, restore, deletion, board, managing, boardBusy, boardError, filters = emptyFilters, matches, searchError, comments, activity, imageJobs, deliveryMutation } = useTasks(state => state)
+      const { status, errorCode, tasks, hasLoaded, sync, query, form, quickCreating, unlockNotice, sortBy = 'manual', stages, options, workspaceFilter, collapsed, showAllDone, overview, surface = 'opaque', detailId, detailView, editor, launchForm, statuses, navigationError, restore, deletion, board, managing, boardBusy, boardError, filters = emptyFilters, matches, searchError, comments, activity, imageJobs, deliveryMutation } = useTasks(state => state)
       const columns = board?.columns || defaults
       const byId = React.useMemo(() => taskIndex(tasks), [tasks])
       const detailTask = byId.get(detailId)
@@ -6873,7 +6897,7 @@ body .dsh-tasks-root .dsh-tasks-card-state[data-task-status="running"] > span.ds
         : status === 'loading' ? 'loading' : 'listUnavailable')
       return h(
         'div',
-        { ref: panelRef, className: 'dsh-tasks-root dsh-tasks-board-view', 'aria-busy': status === 'loading',
+        { ref: panelRef, className: 'dsh-tasks-root dsh-tasks-board-view', 'data-surface': surface === 'host' ? 'host' : 'opaque', 'aria-busy': status === 'loading',
           // Older appearance clients set their own container shorthand on the same root.
           style: { container: 'task-panel dsh-tasks / inline-size' } },
         h(Styles, null),
@@ -6905,7 +6929,7 @@ body .dsh-tasks-root .dsh-tasks-card-state[data-task-status="running"] > span.ds
           h('div', { className: 'dsh-tasks-toolbar-actions' },
             board && ready ? h(TaskButton, { className: 'dsh-tasks-icon-button dsh-tasks-toolbar-button dsh-tasks-toolbar-icon',
               'aria-label': t('insights'), title: t('insights'), 'aria-expanded': showInsights, onClick: actions.toggleOverview }, h(Icon, { name: 'chart' })) : null,
-            h(BoardSettings, { t, board, actions, renderSlot, openMcp: () => setMcpOpen(true), openShortcuts: () => setShortcutsOpen(true), selectMode, toggleSelectMode }),
+            h(BoardSettings, { t, board, actions, renderSlot, openMcp: () => setMcpOpen(true), openShortcuts: () => setShortcutsOpen(true), selectMode, toggleSelectMode, surface }),
             h(TaskButton, { className: 'dsh-tasks-icon-button dsh-tasks-toolbar-button dsh-tasks-toolbar-icon', onClick: () => { void actions.refresh(); void actions.loadOptions() },
               'aria-label': t('refresh'), title: t('refresh'), disabled: status === 'loading' || writing }, h(Icon, { name: 'refresh' })),
             h(TaskButton, { className: 'dsh-tasks-primary dsh-tasks-toolbar-button', onClick: () => actions.openForm(),
