@@ -35,3 +35,11 @@ test('paper select popovers keep an opaque surface when shown in the top layer',
   const background = declaration(rule('.dsh-tasks-root .dsh-tasks-select-list'), 'background')
   assert.ok(hasOpaqueFallback(background), 'select list should not depend on the wallpaper-cleared bg-base token')
 })
+
+test('paper surfaces use theme-stable static host colors instead of glass-recolored alias tokens', () => {
+  const light = '--dsh-tasks-paper: var(--dsw-static-neutral-bluish-00, var(--dsw-alias-bg-layer-1));'
+  const dark = 'body[data-ds-dark-theme] .dsh-tasks-root {\n  --dsh-tasks-paper: var(--dsw-static-neutral-bluish-875, var(--dsw-alias-bg-layer-1));\n}'
+  assert.ok(source.includes(light))
+  assert.ok(source.includes(dark))
+  assert.ok(!source.includes('--dsh-tasks-paper: var(--dsw-alias-bg-layer-1);'))
+})

@@ -1021,7 +1021,7 @@ body[data-dsh-paper-theme="paper"] .dsh-tasks-root .dsh-tasks-confirm-dialog .ds
 
     const CONTROLS_CSS = `
 .dsh-tasks-root {
-  --dsh-tasks-paper: var(--dsw-alias-bg-layer-1);
+  --dsh-tasks-paper: var(--dsw-static-neutral-bluish-00, var(--dsw-alias-bg-layer-1));
   --dsh-tasks-ink: var(--dsw-alias-label-primary);
   --dsh-tasks-muted: var(--dsw-alias-label-secondary);
   --dsh-tasks-line: var(--dsw-alias-border-l3);
@@ -1030,6 +1030,9 @@ body[data-dsh-paper-theme="paper"] .dsh-tasks-root .dsh-tasks-confirm-dialog .ds
   --dsh-tasks-focus: var(--dsw-alias-state-business-primary);
   --dsh-tasks-shadow: rgb(0 0 0 / 15%);
   --dsh-tasks-slip: none;
+}
+body[data-ds-dark-theme] .dsh-tasks-root {
+  --dsh-tasks-paper: var(--dsw-static-neutral-bluish-875, var(--dsw-alias-bg-layer-1));
 }
 .dsh-tasks-root .dsh-tasks-paper-title { display: none; }
 .dsh-tasks-root :is(input, textarea, .dsh-tasks-select-trigger):focus { outline: none; box-shadow: none; border-color: var(--dsh-tasks-focus); }
