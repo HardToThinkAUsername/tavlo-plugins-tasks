@@ -10,12 +10,12 @@ DeepSeek Harness（DSH）插件：把要做的事整理成**任务看板**，从
 
 ## 安装
 
-需要 Node.js 24、DSH `>=0.2.2-rc.1 <0.3.0`（已验证支持至 `0.2.2-rc.5`）和可用的 pnpm。当前兼容声明覆盖已验证的 DSH 0.2.2 系列版本。
+需要 Node.js `^24.22.3 || >=26.13.1`、DSH `>=0.3.0-rc.1 <0.4.0` 和可用的 pnpm。本版以 DSH `0.3.0-rc.1` 为验证基线。
 
 在 DSH 的插件管理中按包名安装 `@tavlo-dsh/dsh-plugin-tasks`，或使用 CLI：
 
 ```bash
-dsh plugin --profile web add @tavlo-dsh/dsh-plugin-tasks
+dsh plugin --profile web add @tavlo-dsh/dsh-plugin-tasks@latest
 ```
 
 如果此前安装过 Tavlo 的**未加 scope 的本地旧包**，先备份数据、卸载旧包，再安装新包，避免两个版本同时启用。不要从 npm 安装同名的 `dsh-plugin-tasks`，它不是本项目。
@@ -34,7 +34,7 @@ dsh plugin --profile web add "$(pwd)"
 
 ```bash
 npm pack
-dsh plugin --profile web add ./tavlo-dsh-dsh-plugin-tasks-0.2.18.tgz
+dsh plugin --profile web add ./tavlo-dsh-dsh-plugin-tasks-0.2.20.tgz
 dsh --profile web
 ```
 

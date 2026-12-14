@@ -4,6 +4,7 @@ import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { runInNewContext } from 'node:vm'
 import React from 'react'
+import * as jsxRuntime from 'react/jsx-runtime'
 import ReactDOM from 'react-dom'
 import { callTask, emptyList, memorySessionStorage, mountClient, mountHost, waitForState } from './fixtures.mjs'
 
@@ -11,6 +12,7 @@ test('exported browser bundle activates its factory with only DSH modules', asyn
   const url = new URL(import.meta.resolve('@tavlo-dsh/dsh-plugin-tasks/client'))
   const modules = new Map([
     ['react', React],
+    ['react/jsx-runtime', jsxRuntime],
     ['react-dom', ReactDOM],
     ['@deepseek-ai/dsh-client-ui-primitives', { useModalLayer() {} }],
   ])
@@ -22,7 +24,9 @@ test('exported browser bundle activates its factory with only DSH modules', asyn
       return modules.get(name)
     })
   } } }
-  runInNewContext(await readFile(url, 'utf8'), { window }, { filename: url.pathname })
+  const source = await readFile(url, 'utf8')
+  assert.doesNotMatch(source, /ReactCurrentOwner|__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED/)
+  runInNewContext(source, { window }, { filename: url.pathname })
   assert.equal(typeof definition?.apply, 'function')
 })
 

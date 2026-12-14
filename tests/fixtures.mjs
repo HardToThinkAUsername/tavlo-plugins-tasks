@@ -9,6 +9,7 @@ import { Context } from '@deepseek-ai/cordis'
 import * as HostConnection from '@deepseek-ai/dsh-client-connection'
 import { installConnection } from '@deepseek-ai/dsh-client-connection/client'
 import WebServer from '@deepseek-ai/dsh-host-webserver'
+import * as TokenAuth from '@deepseek-ai/dsh-host-authentication-token'
 import React from 'react'
 import Storage, { storageBackendServiceKey } from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
@@ -96,22 +97,17 @@ export async function mountHost(t, options = {}) {
   await web.await()
   const connectionFiber = own(ctx.plugin(HostConnection))
   await connectionFiber.await()
+  await own(ctx.plugin(TokenAuth)).await()
   const plugin = options.activate === false ? undefined : own(ctx.plugin(tasksHost, options.config))
   await plugin?.await()
 
-  const connection = ctx.get('connection')
   const origin = ctx.get('webServer').getOrigin()
-  const login = new URL(connection.authenticatedUrl(origin + '/'))
-  let cookie
-  assert.equal(connection.authorizeIndex({
-    method: 'GET', url: login.pathname + login.search, headers: { host: login.host },
-  }, {
-    writeHead(status, headers) {
-      assert.equal(status, 303)
-      cookie = headers['set-cookie'].split(';')[0]
-    },
-    end() {},
-  }), false)
+  const entries = []
+  ctx.emit(ctx.webServer, 'webserver/entry-url', origin + '/', entries)
+  const login = new URL(entries.find(entry => entry.open).url)
+  const response = await fetch(login, { redirect: 'manual' })
+  assert.equal(response.status, 303)
+  const cookie = response.headers.get('set-cookie')?.split(';')[0]
   assert.equal(typeof cookie, 'string')
 
   // Node has no browser cookie jar; attach the actual signed cookie explicitly.
@@ -125,7 +121,7 @@ export async function mountHost(t, options = {}) {
     apply(ctx) { installConnection(ctx, { transport: { fetch: fetchAuthenticated } }) },
   }))
   await clientConnectionFiber.await()
-  return { ...storage, plugin, origin, fetchAuthenticated, rpc: client.get('connection').rpc }
+  return { ...storage, plugin, origin, token: login.searchParams.get('token'), fetchAuthenticated, rpc: client.get('connection').rpc }
 }
 
 /** Execute the shipped browser factory and mount its real Cordis plugin. */

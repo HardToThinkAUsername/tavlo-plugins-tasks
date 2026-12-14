@@ -352,16 +352,14 @@ test('packaged stdio bridge authenticates its own API peer, creates a task, and 
   const gateway = host.own(host.ctx.plugin({ inject: ['connection', 'webServer'], apply(ctx) {
     const wss = new WebSocketServer({ noServer: true })
     ctx.effect(() => () => { for (const socket of wss.clients) socket.terminate(); wss.close() })
-    ctx.effect(() => ctx.webServer.registerUpgrade({ path: '/api/remote.mux', handler(request, socket, head) {
-      const admission = ctx.connection.admitConnection(request)
-      if ('rejection' in admission) { socket.end(`HTTP/1.1 ${admission.rejection} Rejected\r\n\r\n`); return }
-      wss.handleUpgrade(request, socket, head, ws => {
-        ws.on('close', async () => { await admission.release(); released++; socketClosed.resolve() })
-      })
+    ctx.effect(() => ctx.webServer.registerUpgrade({ path: '/api/remote.mux', auth: 'required', handler(request, socket, head, peer) {
+      assert.equal(peer.principal.kind, 'owner')
+      peer.signal.addEventListener('abort', () => { released++; socketClosed.resolve() }, { once: true })
+      wss.handleUpgrade(request, socket, head, ws => wss.emit('connection', ws, request))
     } }))
   } }))
   await gateway.await()
-  const token = new URL(host.ctx.get('connection').authenticatedUrl(host.origin + '/')).searchParams.get('token')
+  const { token } = host
   const client = new Client({ name: 'stdio-client', version: '1.0.0' })
   const transport = new StdioClientTransport({ command: process.execPath,
     args: [fileURLToPath(new URL('../bin/tasks-mcp.js', import.meta.url))],
